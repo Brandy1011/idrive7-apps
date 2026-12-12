@@ -1,5 +1,5 @@
 {
-  "M Vitals": "M 车辆仪表",
+  "M Vitals": "M仪表",
   "Redline": "换挡转速",
   "Virtual Dyno": "虚拟马力机",
   "Brake Test": "制动测试",
@@ -1650,7 +1650,7 @@
   "ENGINE": "发动机",
   "VOLTAGE FROM": "电压来源",
   "running": "运行中",
-  "Ambient config": "氛围灯设置",
+  "Ambient config": "氛围灯",
   "Colour by driving mode": "按驾驶模式设颜色",
   "Leave as is": "保持不变",
   "Leave as is gives my own colour back": "保持不变时恢复我的颜色",
@@ -3708,5 +3708,8 @@
   "New part": "新零件",
   "Record a CSV of each drive": "记录每次行程的 CSV",
   "The drive before": "前一次行程",
-  "Cold starts": "冷启动"
+  "Cold starts": "冷启动",
+  "Quick flasher pulls that start the strobe": "快速拨动转向拨杆启动爆闪",
+  "Footwell lights always the car's (keeps the white reading light)": "脚部灯始终用原车（保留白色阅读灯）",
+  "Footwell lights white with a door open (the car's own entry light)": "开门时脚部灯白色（原车迎宾灯）"
 }

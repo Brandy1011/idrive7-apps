@@ -1,8 +1,9 @@
 {
   "id": "dtc_scanner",
   "title": "Fault Scanner",
-  "description": "Read and clear fault memory of every control unit, what each unit kept about a fault, how fast units answer, plus active Check Control messages and values that do not fit together or arrive late",
-  "version": "2.15.9",
+  "description": "读取并清除每个控制单元的故障存储，查看单元保存的故障信息、各单元应答速度，以及活动的检查控制信息和不合理或延迟的数值",
+  "version": "2.15.901",
+  "language": "zh-CN",
   "vendor": "custom",
   "loggingId": "OA95",
   "iconGlyph": "engine",
