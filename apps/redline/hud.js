@@ -319,7 +319,7 @@ const PROFILE_KEYS = ['hudStyle', 'hudPalette', 'hudGearFont', 'hudLabels', 'hud
     // the readouts in a place of their own (#325, 2026-12-18): on or not, their size and place
     'hudRoApart', 'hudRoSize', 'hudRoX', 'hudRoY',
     // the indicators strip, shown or not and its look (#323, 2026-12-16: Comfort's own, as the rest of a setup)
-    'hudIndicators', 'hudIndMiddle', 'hudIndColour', 'hudIndClockColour', 'hudIndIdle', 'hudIndGap', 'hudIndSize', 'hudIndX', 'hudIndY',
+    'hudIndicators', 'hudIndMiddle', 'hudIndColour', 'hudIndClockColour', 'hudIndIdle', 'hudIndGap', 'hudIndBlind', 'hudIndSize', 'hudIndX', 'hudIndY',
     // the directions' corner (and the tyre widget there), each setup's own (#325, 2026-12-19)
     'hudNavX', 'hudNavY'];
 /*
@@ -704,8 +704,18 @@ function demoAt(tMs) {
     r.kmh = r.rpm / 1000 * ({ 2: 13.6, 3: 20.6, 4: 27 }[r.gear] || 20);
     // tyres for the previews: front right of target, rear left a little under, rear right well under
     r.tyres = { p: { FL: 2.4, FR: 2.4, RL: 2.5, RR: 2.1 }, tgt: { FL: 2.5, FR: 2.5, RL: 2.7, RR: 2.7 }, t: { FL: 59, FR: 61, RL: 69, RR: 70 } };
+    // every readout and alert a setup can have shows in "Play on HUD" (#325, Combi): knock retard in the first loop's
+    // high revs (KNOCK where the grade goes, DEMO_KNOCK), the launch time at the second loop's end (DEMO_LAUNCH), fuel
+    // use, the 12 V and the hybrid battery
+    r.knock = loop % 2 === 0 && t >= DEMO_KNOCK[0] && t < DEMO_KNOCK[1] ? (t < 4.8 ? 1.5 : 2.6) : 0;
+    r.knockAt = r.knock ? DEMO_KNOCK[0] * 1000 : null;
+    r.launch = loop % 2 === 1 && t >= DEMO_LAUNCH ? { secs: 4.82, delta: -0.12, best: true, at: DEMO_LAUNCH * 1000 } : null;
+    r.fuelLph = pull ? 12 + 38 * pull * clamp(r.boost / 1.3, 0, 1) : 1.2;
+    r.soc12 = 86; r.v12 = 14.2; r.hvSoc = 64; r.hvKw = r.down ? -28 : Math.round(pull * 42); r.hvTemp = 27; r.hvVolt = 352;
     return r;
 }
+// (s into each loop) the knock warning on the first loop, the launch time on the second, clear of the shift grade
+const DEMO_KNOCK = [3.9, 5.4], DEMO_LAUNCH = 7.4;
 
 /**
  * The scripted drive's frame tMs into it, as drawHud wants it: one for "Play on HUD" and the HUD looks
@@ -722,12 +732,24 @@ function demoFrame(tMs, o, cueState, lead, now) {
         d: d, shift: sp.rpm, redline: redline, max: 8000, blink: cue.shift || cue.limiter ? Math.floor(now / BLINK_MS) % 2 === 0 : true, cue: cue,
         down: dm.down,
         peak: o.peak ? dm.peak : 0,
-        chip: dm.chip && o.chip !== 'off' && dm.chipAge < 1500 ? { verdict: dm.chip.verdict, age: dm.chipAge, burst: o.chip === 'burst' } : null,
+        chip: demoChip(dm, o, tMs),
         shake: o.shake && cue.limiter ? SHAKE[Math.floor(now / 100) % SHAKE.length] : null,
         readouts: readoutsFor(d, dm.gearbox, dm.boost, sp, o, dm),
         mode: o.mode && (dm.mode === 'M' || dm.mode === 'S' || dm.mode === 'D') && driving(d) ? dm.mode : null,
         opts: o,
     };
+}
+
+/** The demo's chip: knock (as the car's knock warning), the shift grade, the launch time; each as its setting has it. */
+function demoChip(dm, o, tMs) {
+    const t = tMs % DEMO_MS;
+    if (dm.knock && o.knockWarn) return { verdict: 'KNOCK', age: t - dm.knockAt, burst: o.chip !== 'simple' };
+    if (dm.chip && o.chip !== 'off' && dm.chipAge < 1500) return { verdict: dm.chip.verdict, age: dm.chipAge, burst: o.chip === 'burst' };
+    if (dm.launch && o.launch) {
+        const a = t - dm.launch.at, l = dm.launch;
+        return { verdict: 'LAUNCH', text: l.secs.toFixed(2) + '  ' + (l.delta < 0 ? '-' : '+') + Math.abs(l.delta).toFixed(2), tone: 'low', age: a < 2600 ? Math.min(a, 1100) : a - 1500, burst: o.chip !== 'simple' };
+    }
+    return null;
 }
 
 /** The scene's test pattern: border, rulers every 40 px with labels, inset frames at 40/80/120 (those that fit), the tach at its place. */
@@ -871,6 +893,7 @@ function start(ctx, src) {
      * The same corner shows the tyre widget (hud-tyres.js) when the directions have nothing: it is the directions' layer
      * and place, so the two never overlap and the directions always come first.
      */
+    let navPlacedKey = '', sigPlacedKey = '';
     let navLayer = 0, navCur = null, navPrev = null, navFirst = true, navLast = '', navGiving = false;
     const dropNav = () => { if (cr && navLayer) cr.drop(navLayer); navLayer = 0; navLast = ''; corner = ''; };
     /** What the directions do now: { show, giveWay } (nothing while the demo plays or without the source). */
@@ -910,6 +933,7 @@ function start(ctx, src) {
             if (monoMs() - navFailedAt < NAV_RETRY_MS) return;
             const r = navPlaceOf(placeView());
             navLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: HudNav.NW, ih: HudNav.NH, fps: 5, sampling: 'bilinear' });
+            navPlacedKey = rectKey(r);
             if (!navLayer) { if (!navRefusedLogged) { navRefusedLogged = true; log.warn('hud: directions layer refused by the client'); } return; }
             navRefusedLogged = false;
             navCur = new Canvas(HudNav.NW, HudNav.NH); navPrev = new Canvas(HudNav.NW, HudNav.NH); navFirst = true; navLast = '';
@@ -952,13 +976,14 @@ function start(ctx, src) {
         const ex = st.middle === 'frost' && !playing && src.extras ? src.extras() : null;
         // (the blink on its own steady clock, HudSignals.mono; the time shown from the wall's)
         const env = { outside: playing ? -2 : ex && ex.outside, wall: Date.now() };
-        const w = HudSignals.viewOf(playing ? { turn: 'left', hold: 'holding', turnAt: 0 } : src.indicators(), playing ? Date.now() : HudSignals.mono(), st, env);
+        const w = HudSignals.viewOf(playing ? { turn: 'left', hold: 'holding', turnAt: 0, blindR: 'warn' } : src.indicators(), playing ? Date.now() : HudSignals.mono(), st, env);
         if (!w) { if (sigLayer) dropSignals(); return; }
         if (!sigLayer) {
             if (monoMs() - sigFailedAt < NAV_RETRY_MS) return;
             sigLook = want;
             const r = signalsPlaceOf(pv, sigLook);
             sigLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: sigLook.w, ih: HudSignals.SH, fps: SIG_FPS, sampling: 'bilinear' });
+            sigPlacedKey = rectKey(r);
             if (!sigLayer) { sigFailedAt = monoMs(); return; }
             sigCv = new Canvas(sigLook.w, HudSignals.SH); sigLast = '';
         }
@@ -1330,10 +1355,11 @@ function start(ctx, src) {
             const pr = rect();
             if (rectKey(pr) !== placedKey) {
                 cr.set(layer, pr); placedKey = rectKey(pr);
-                if (navLayer) cr.set(navLayer, navPlaceOf(placeView()));
-                if (sigLayer) cr.set(sigLayer, signalsPlaceOf(placeView()));
                 log.info('hud: moved to ' + pr.x + ',' + pr.y + ' ' + pr.w + 'x' + pr.h + ' (the driving mode\'s own place)');
             }
+            // the directions and indicators follow their own place: a setup's own (Comfort's, in hudComfortSetup)
+            // changed on the Place tab, or another mode with the gauge where it was (#325)
+            placeSides();
         }
         // nothing to draw while the HUD isn't showing (behind BMW's content, disabled, unavailable):
         // the first frame after it is sent whole. No target event yet: draw (it may never come).
@@ -1404,9 +1430,17 @@ function start(ctx, src) {
         cur = new Canvas(IW, IH); prev = new Canvas(IW, IH); first = true; lastKey = '';
     }
 
+    /** The directions' and the indicators' layers moved to where the driving mode's setup puts them (when that moved). */
+    function placeSides() {
+        if (!navLayer && !sigLayer) return;
+        const pv = placeView();
+        if (navLayer) { const r = navPlaceOf(pv), k = rectKey(r); if (k !== navPlacedKey) { cr.set(navLayer, r); navPlacedKey = k; } }
+        if (sigLayer) { const r = signalsPlaceOf(pv, sigLook), k = rectKey(r); if (k !== sigPlacedKey) { cr.set(sigLayer, r); sigPlacedKey = k; } }
+    }
+
     const showTach = safe('tach', () => {
         const r = rect();
-        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView())); if (sigLayer) cr.set(sigLayer, signalsPlaceOf(placeView())); return; }
+        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } navPlacedKey = sigPlacedKey = ''; placeSides(); return; }
         dropLayer();
         // hidden by the driving mode: no layer yet, the timer makes it when the mode allows
         // (or the car off or switching on / off: the timer makes it once that's over, holdOff)
