@@ -1,5 +1,5 @@
 # English<TAB>简体中文。只用于显示文本，不改协议字段或设置值。
-M Vitals	M 车辆仪表
+M Vitals	M仪表
 Redline	换挡转速
 Virtual Dyno	虚拟马力机
 Brake Test	制动测试
@@ -1645,6 +1645,7 @@ HEALTH (SOH)	健康度 (SOH)
 Drive mode	驾驶模式
 Hold Open / Close	保持打开/关闭
 On · sent again every 15 s	开启：每 15 秒重新发送
+On · sent again every 5 s (open sooner after start)	开启：每 5 秒重新发送（启动后更快打开）
 Off · the car takes over after ~20 s	关闭：约 20 秒后由车辆控制
 Close: hand back above	关闭解除转速
 Never (not recommended)	从不（不建议）
@@ -1663,7 +1664,7 @@ Eco Pro Individual	节能个性化
 ENGINE	发动机
 VOLTAGE FROM	电压来源
 running	运行中
-Ambient config	氛围灯设置
+Ambient config	氛围灯
 Colour by driving mode	按驾驶模式设颜色
 Leave as is	保持不变
 Leave as is gives my own colour back	保持不变时恢复我的颜色
@@ -3747,3 +3748,18 @@ New part	新零件
 Record a CSV of each drive	记录每次行程的 CSV
 The drive before	前一次行程
 Cold starts	冷启动
+Quick flasher pulls that start the strobe	快速拨动转向拨杆启动爆闪
+Footwell lights always the car's (keeps the white reading light)	脚部灯始终用原车（保留白色小灯）
+Footwell lights white with a door open (the car's own entry light)	开门时脚部灯白色（原车迎宾灯）
+Tyre sensor details (ID, battery, state)	胎压传感器详情（ID、电池、状态）
+How long the flasher stalk is held to stop the strobe	拨杆保持多久停止爆闪
+flashes	次闪烁
+Hold	保持
+Fault details	故障详情
+Exhaust flap · hold Cancel: open / back	排气阀 · 长按 Cancel：打开 / 恢复
+Learn · hold Cancel 3 s, release	学习 · 长按 Cancel 3 秒后松开
+Off · the steering wheel is not read	关 · 不读取方向盘按键
+Steering wheel: hold Cancel	方向盘：长按 Cancel
+Steering wheel: how long Cancel is held	方向盘：Cancel 需长按多久
+xDrive · hold Cancel: xDrive off / on	xDrive · 长按 Cancel：关闭 / 开启 xDrive
+None (E0)	无 (E0)
